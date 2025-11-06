@@ -1,0 +1,149 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Contact List</title>
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</head>
+<body>                             
+    <h2>Contact List</h2>
+    <button id = "addBtn" class="btn btn-success mb-3">Add Contact</button>
+    <table id="contactTable" class="display" style="width:100%">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Phone Number</th>
+                <th>Email</th>
+                <th>Group</th>
+                <th>Profile</th>    
+                <th>Actions</th>
+            </tr>
+        </thead>
+    </table>
+
+    <script>
+        $(document).ready(function() {
+            $('#contactTable').DataTable({
+                ajax: '{% url "contact-list-ajax" %}',
+                serverSide: true,
+                processing: true,
+                columns: [         
+                    { data: "name" },
+                    { data: "phone_number" },
+                    { data: "email" },
+                    { data: "contact_group" },
+                    { data: "contact_picture" },
+                    { data: "actions", orderable: false, searchable: false},
+                ]
+            });
+
+            $('#contactTable').on('click', '.delete-btn', function() {
+                    var id = $(this).data('id');
+
+                    Swal.fire({
+                        title: 'Are you sure?',
+                        text: "This contact will be permanently deleted!",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: 'Yes, delete it!'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $.ajax({
+                                url: `/contacts/${id}/delete/`,
+                                type: 'POST',
+                                data: {
+                                    csrfmiddlewaretoken: '{{ csrf_token }}'
+                                },
+                                success: function(data) {
+                                    if (data.success) {
+                                        Swal.fire(
+                                            'Deleted!',
+                                            'The contact has been deleted.',
+                                            'success'
+                                        );
+                                        $('#contactTable').DataTable().ajax.reload();
+                                    } 
+                                }
+                            });
+                        }
+                    });
+                });
+
+
+            function loadForm(url) {
+                $.ajax({
+                    url: url,      
+                    type: 'get',
+                    dataType: 'json',
+                    beforeSend: function() {
+                        $('#contactModal').modal('show');
+                    },
+                    success: function(data) {
+                        $('#modalBody').html(data.html_form);
+                    }
+                });
+            }
+
+           $('#contactTable').on('click', '.edit-btn', function() {
+                var id = $(this).data('id');
+                loadForm(`/contacts/${id}/update/`);
+            });
+
+
+            $('#addBtn').on('click', function() {
+               loadForm("{% url 'contact-create' %}");
+            });
+
+            $('#saveBtn').on('click', function() {
+                var form = $('#modalBody form');
+                $.ajax({
+                    url: form.attr('action') || window.location.href,
+                    type: form.attr('method'),
+                    data: new FormData(form[0]),
+                    processData: false,
+                    contentType: false,
+                    success: function(data) {
+                        if (data.success) {
+                            $('#contactModal').modal('hide');
+                            $('#contactTable').DataTable().ajax.reload();
+                        } else {
+                            $('#modalBody').html(data.html_form);
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+
+    <!-- Bootstrap Modal -->
+<div class="modal fade" id="contactModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Contact</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <button type="button" id="saveBtn" class="btn btn-primary">Save</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap -->
+
+
+</body>
+</html>

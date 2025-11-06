@@ -1,0 +1,16 @@
+<form method="post" action="{% if form.instance.pk %}{% url 'contact-update' form.instance.pk %}{% else %}{% url 'contact-create' %}{% endif %}" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+</form>
+
+
+
+
+
+
+
+
+
+
+
+                                    
